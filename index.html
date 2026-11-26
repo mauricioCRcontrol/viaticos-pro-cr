@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ViáticosPro CR - Control de Flota y Auditoría</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Notificación Toast -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Barra de Navegación Superior -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-emerald-500 text-slate-950 p-2 rounded-xl font-bold shadow-sm">
+                    <i class="fa-solid fa-truck-fast text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg tracking-tight leading-none">ViáticosPro <span class="text-emerald-400">CR</span></h1>
+                    <p class="text-[11px] text-slate-400">Gestión y Auditoría de Flota</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-4">
+                <div id="userBadge" class="hidden sm:flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700 text-xs">
+                    <i class="fa-solid fa-circle-user text-emerald-400"></i>
+                    <span id="currentUserLabel" class="font-medium">Modo Conductor</span>
+                </div>
+                <button id="btnSwitchMode" onclick="toggleRoleModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-shield-halved text-amber-400"></i>
+                    <span id="btnSwitchText">Acceso Admin</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================== -->
+        <!-- VISTA 1: LOGIN DE CONDUCTOR (PIN)          -->
+        <!-- ========================================== -->
+        <section id="driverLoginView" class="max-w-md mx-auto mt-6">
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                <div class="text-center mb-6">
+                    <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-3 text-2xl shadow-inner">
+                        <i class="fa-solid fa-id-card-clip"></i>
+                    </div>
+                    <h2 class="text-xl font-bold text-slate-900">Portal de Conductores</h2>
+                    <p class="text-xs text-slate-500 mt-1">Seleccione su unidad e ingrese su PIN de 4 dígitos</p>
+                </div>
+
+                <form id="formDriverLogin" onsubmit="handleDriverLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Unidad / Conductor</label>
+                        <select id="loginDriverSelect" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm font-medium text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none">
+                            <option value="">Cargando conductores...</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">PIN de Acceso (4 dígitos)</label>
+                        <input type="password" id="loginDriverPin" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" required placeholder="••••" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-center text-xl tracking-[0.5em] font-bold text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none">
+                    </div>
+
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 px-4 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-right-to-bracket"></i> Ingresar a Mi Unidad
+                    </button>
+                </form>
+
+                <div class="mt-6 pt-4 border-t border-slate-100 text-center">
+                    <p class="text-[11px] text-slate-400">¿Olvidó su PIN? Solicite el restablecimiento al Administrador de Flota.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VISTA 2: PANEL DEL CONDUCTOR               -->
+        <!-- ========================================== -->
+        <section id="driverDashboardView" class="hidden space-y-6">
+            <!-- Encabezado Conductor y Saldos -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-900 text-emerald-400 flex items-center justify-center font-bold text-lg shadow-sm" id="driverUnitBadge">
+                            C1
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 id="driverNameTitle" class="text-lg font-bold text-slate-900">Conductor</h2>
+                                <span id="driverPlateBadge" class="bg-slate-100 text-slate-700 text-[11px] font-bold px-2 py-0.5 rounded-lg border border-slate-200">PLACA</span>
+                            </div>
+                            <p id="driverBankInfo" class="text-xs text-slate-500 mt-0.5 font-mono">Cuenta IBAN: --</p>
+                        </div>
+                    </div>
+                    <button onclick="logoutDriver()" class="self-start sm:self-center bg-rose-50 hover:bg-rose-100 text-rose-600 px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-power-off"></i> Cerrar Sesión
+                    </button>
+                </div>
+
+                <!-- Tarjetas de Balance -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5">
+                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+                        <p class="text-xs font-medium text-slate-500">Total Viáticos Depositados</p>
+                        <p id="driverTotalReceived" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">₡0</p>
+                    </div>
+                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+                        <p class="text-xs font-medium text-slate-500">Total Facturado / Gastado</p>
+                        <p id="driverTotalSpent" class="text-xl sm:text-2xl font-extrabold text-amber-600 mt-1">₡0</p>
+                    </div>
+                    <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-200">
+                        <p class="text-xs font-semibold text-emerald-800">Saldo Disponible Actual</p>
+                        <p id="driverAvailableBalance" class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1">₡0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulario para Registrar Gasto y Factura -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-receipt text-emerald-600"></i> Registrar Nuevo Gasto con Comprobante
+                    </h3>
+
+                    <form id="formAddExpense" onsubmit="handleExpenseSubmit(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Categoría del Gasto</label>
+                                <select id="expCategory" onchange="handleCategoryChange()" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:border-emerald-500 focus:bg-white focus:outline-none">
+                                    <option value="Combustible">⛽ Combustible (Diésel / Gasolina)</option>
+                                    <option value="Alimentación">🍽️ Alimentación / Desayuno / Almuerzo (Máx. ₡4,500)</option>
+                                    <option value="Peajes">🛣️ Peajes y Ruta</option>
+                                    <option value="Hospedaje">🛏️ Hospedaje / Viático Nocturno</option>
+                                    <option value="Mantenimiento">🔧 Mantenimiento / Llantas / Aceite</option>
+                                    <option value="Otros">📦 Otros Gastos Operativos</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Monto de la Factura (₡ Colones)</label>
+                                <input type="number" id="expAmount" min="100" step="any" required placeholder="Ej: 15500" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none">
+                                <p id="expAmountLimitHint" class="hidden text-[11px] font-semibold text-amber-600 mt-1"><i class="fa-solid fa-circle-info"></i> Límite autorizado para alimentación: máximo ₡4,500.</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha del Comprobante</label>
+                                <input type="date" id="expDate" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:border-emerald-500 focus:bg-white focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Detalle / Comercio / Ruta</label>
+                                <input type="text" id="expDesc" required placeholder="Ej: Gasolinera Delta Ruta 32" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:bg-white focus:outline-none">
+                            </div>
+                        </div>
+
+                        <!-- Carga de Fotografía de Factura -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Fotografía de la Factura / Voucher <span class="text-rose-500">*</span></label>
+                            <div class="border-2 border-dashed border-slate-300 rounded-2xl p-4 text-center hover:border-emerald-500 transition bg-slate-50">
+                                <input type="file" id="expPhotoInput" accept="image/*" capture="environment" onchange="handleImageUpload(event)" class="hidden">
+                                <label for="expPhotoInput" class="cursor-pointer flex flex-col items-center justify-center gap-1.5">
+                                    <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg">
+                                        <i class="fa-solid fa-camera"></i>
+                                    </div>
+                                    <span class="text-xs font-semibold text-slate-700">Tomar Foto o Subir Imagen de Factura</span>
+                                    <span class="text-[11px] text-slate-400">JPG, PNG o captura directa desde el teléfono</span>
+                                </label>
+                                <div id="imagePreviewContainer" class="hidden mt-3 relative inline-block">
+                                    <img id="imagePreview" src="" alt="Vista previa" class="max-h-40 rounded-xl border border-slate-200 shadow-sm mx-auto">
+                                    <button type="button" onclick="clearSelectedImage()" class="absolute -top-2 -right-2 bg-rose-600 text-white w-6 h-6 rounded-full text-xs shadow-md flex items-center justify-center">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end pt-2">
+                            <button type="submit" id="btnSubmitExpense" class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-2.5 px-6 rounded-xl text-sm transition shadow-sm flex items-center gap-2">
+                                <i class="fa-solid fa-paper-plane"></i> <span id="btnSubmitExpenseText">Enviar Gasto y Factura</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Últimos Depósitos Recibidos -->
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col">
+                    <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-money-bill-transfer text-emerald-600"></i> Depósitos Recibidos
+                    </h3>
+                    <div id="driverTransfersList" class="space-y-3 overflow-y-auto max-h-96 flex-1 pr-1">
+                        <p class="text-xs text-slate-400 text-center py-6">Sin transferencias registradas aún.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Historial de Facturas del Conductor -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-slate-600"></i> Mis Facturas Reportadas
+                </h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                                <th class="py-3 px-3">Fecha</th>
+                                <th class="py-3 px-3">Categoría</th>
+                                <th class="py-3 px-3">Detalle</th>
+                                <th class="py-3 px-3 text-right">Monto</th>
+                                <th class="py-3 px-3 text-center">Estado</th>
+                                <th class="py-3 px-3 text-center">Comprobante</th>
+                            </tr>
+                        </thead>
+                        <tbody id="driverExpensesTableBody" class="divide-y divide-slate-100 text-xs">
+                            <tr><td colspan="6" class="py-6 text-center text-slate-400">No hay gastos registrados.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VISTA 3: PANEL DEL ADMINISTRADOR           -->
+        <!-- ========================================== -->
+        <section id="adminDashboardView" class="hidden space-y-6">
+            <!-- Métricas Globales -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-semibold text-slate-500">Total Transferido Flota</p>
+                        <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-building-columns"></i></span>
+                    </div>
+                    <p id="adminTotalTransferred" class="text-2xl font-extrabold text-slate-900 mt-2">₡0</p>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-semibold text-slate-500">Total Gastado / Liquidado</p>
+                        <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-file-invoice-dollar"></i></span>
+                    </div>
+                    <p id="adminTotalExpenses" class="text-2xl font-extrabold text-amber-600 mt-2">₡0</p>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-semibold text-slate-500">Saldo en Calle (Conductores)</p>
+                        <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-wallet"></i></span>
+                    </div>
+                    <p id="adminTotalBalance" class="text-2xl font-extrabold text-emerald-600 mt-2">₡0</p>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-semibold text-slate-500">Facturas Pendientes</p>
+                        <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-magnifying-glass-dollar"></i></span>
+                    </div>
+                    <p id="adminPendingCount" class="text-2xl font-extrabold text-rose-600 mt-2">0</p>
+                </div>
+            </div>
+
+            <!-- Pestañas de Navegación Admin -->
+            <div class="bg-white rounded-2xl p-1.5 border border-slate-200 shadow-sm flex flex-wrap gap-1.5">
+                <button onclick="switchAdminTab('audit')" id="tabBtn-audit" class="admin-tab-btn flex-1 py-2.5 px-4 rounded-xl text-xs font-bold bg-slate-900 text-white transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check-double"></i> Auditoría de Facturas
+                </button>
+                <button onclick="switchAdminTab('transfers')" id="tabBtn-transfers" class="admin-tab-btn flex-1 py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-money-bill-transfer"></i> Realizar Transferencia / Viático
+                </button>
+                <button onclick="switchAdminTab('drivers')" id="tabBtn-drivers" class="admin-tab-btn flex-1 py-2.5 px-4 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-users-gear"></i> Flota, Cuentas IBAN y PINs
+                </button>
+            </div>
+
+            <!-- SUB-PESTAÑA A: AUDITORÍA DE FACTURAS -->
+            <div id="adminTab-audit" class="admin-tab-content space-y-4">
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Auditoría y Revisión de Comprobantes</h3>
+                            <p class="text-xs text-slate-500">Verifique fotografías pendientes o consulte el historial de facturas aceptadas</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <select id="filterAuditDriver" onchange="renderAdminPanelData()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold">
+                                <option value="ALL">Todas las Unidades</option>
+                            </select>
+                            <select id="filterAuditStatus" onchange="renderAdminPanelData()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold">
+                                <option value="ALL">Vista General (Pendientes + Aceptadas)</option>
+                                <option value="Pendiente">⏳ Solo Pendientes</option>
+                                <option value="Verificado">✅ Solo Aceptadas</option>
+                                <option value="Rechazado">❌ Solo Rechazadas</option>
+                            </select>
+                            <button onclick="exportAuditCSV()" class="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-file-csv"></i> Exportar Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Apartado 1: Facturas Pendientes / Por Revisar -->
+                    <div id="pendingAuditSection" class="space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-700 flex items-center gap-2">
+                                <i class="fa-solid fa-hourglass-half"></i> Facturas Pendientes de Revisión
+                                <span id="pendingSectionCountBadge" class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-[11px]">0</span>
+                            </h4>
+                        </div>
+                        <div id="adminExpensesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <p class="col-span-full text-center text-xs text-slate-400 py-8">Cargando registros de auditoría...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Apartado 2: Historial de Facturas Aceptadas -->
+                <div id="acceptedHistorySection" class="bg-white rounded-3xl shadow-sm border border-emerald-200 p-5 sm:p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-emerald-100 pb-3">
+                        <div>
+                            <h3 class="text-base font-bold text-emerald-900 flex items-center gap-2">
+                                <i class="fa-solid fa-circle-check text-emerald-600"></i> Historial de Facturas Aceptadas
+                                <span id="acceptedSectionCountBadge" class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full text-xs font-bold">0</span>
+                            </h3>
+                            <p class="text-xs text-slate-500">Comprobantes ya aprobados (solo lectura, visualización de factura y eliminación)</p>
+                        </div>
+                    </div>
+                    <div id="adminAcceptedExpensesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <p class="col-span-full text-center text-xs text-slate-400 py-6">Aún no hay facturas aceptadas en el historial.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB-PESTAÑA B: TRANSFERENCIAS DE VIÁTICOS -->
+            <div id="adminTab-transfers" class="admin-tab-content hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane text-emerald-600"></i> Depositar Viático a Unidad
+                    </h3>
+                    <form id="formAdminTransfer" onsubmit="handleTransferSubmit(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Seleccionar Unidad / Conductor</label>
+                            <select id="transferDriverId" onchange="autoFillBankDetails()" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium">
+                                <option value="">Seleccione unidad...</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Banco / Método</label>
+                                <input type="text" id="transferBank" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Monto (₡ Colones)</label>
+                                <input type="number" id="transferAmount" min="500" step="any" required placeholder="50000" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-900">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Cuenta IBAN / SINPE Destino</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="transferIban" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-mono font-semibold text-slate-800">
+                                <button type="button" onclick="copyTextValue('transferIban')" title="Copiar Cuenta" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 rounded-xl text-xs font-bold">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Número de Comprobante / Referencia</label>
+                            <input type="text" id="transferRef" required placeholder="Ej: SINPE-984321 o Ruta Limón" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm">
+                        </div>
+                        <div class="flex justify-end pt-2">
+                            <button type="submit" id="btnSubmitTransfer" class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-2.5 px-6 rounded-xl text-sm transition shadow-sm flex items-center gap-2">
+                                <i class="fa-solid fa-paper-plane"></i> <span id="btnSubmitTransferText">Registrar Transferencia</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-2 bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <h3 class="text-base font-bold text-slate-900 mb-4">Historial de Transferencias Realizadas</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                                    <th class="py-3 px-3">Fecha</th>
+                                    <th class="py-3 px-3">Unidad / Conductor</th>
+                                    <th class="py-3 px-3">Banco / Cuenta</th>
+                                    <th class="py-3 px-3">Referencia</th>
+                                    <th class="py-3 px-3 text-right">Monto</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminTransfersTableBody" class="divide-y divide-slate-100 text-xs">
+                                <tr><td colspan="5" class="py-6 text-center text-slate-400">Sin transferencias registradas.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB-PESTAÑA C: GESTIÓN DE FLOTA Y CONDUCTORES -->
+            <div id="adminTab-drivers" class="admin-tab-content hidden space-y-6">
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Unidades, Cuentas IBAN/SINPE y Seguridad</h3>
+                            <p class="text-xs text-slate-500">Administre saldos por camión, actualice cuentas bancarias o restablezca PINs</p>
+                        </div>
+                        <button onclick="openNewDriverModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm flex items-center gap-2 self-start">
+                            <i class="fa-solid fa-plus"></i> Agregar Nueva Unidad
+                        </button>
+                    </div>
+
+                    <div id="adminDriversCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <p class="col-span-full text-center text-xs text-slate-400 py-6">Cargando flota...</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- MODALES DEL SISTEMA                        -->
+    <!-- ========================================== -->
+
+    <!-- Modal Acceso Administrador -->
+    <div id="modalAdminAuth" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-lock text-amber-500"></i> Acceso Administrativo
+                </h3>
+                <button onclick="closeAdminAuthModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs text-slate-500">Ingrese la clave maestra de administración para auditar gastos y transferir viáticos.</p>
+            <form onsubmit="verifyAdminPassword(event)" class="space-y-4">
+                <input type="password" id="adminMasterPass" required placeholder="Clave Admin (Default: 2025)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-center text-base font-bold focus:border-slate-900 focus:bg-white focus:outline-none">
+                <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 rounded-xl text-sm transition">
+                    Desbloquear Panel Admin
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Ver Comprobante Ampliado -->
+    <div id="modalReceiptView" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <div>
+                    <h4 id="modalReceiptTitle" class="text-sm font-bold text-slate-900">Detalle de Comprobante</h4>
+                    <p id="modalReceiptSubtitle" class="text-xs text-slate-500">--</p>
+                </div>
+                <button onclick="closeReceiptModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 w-8 h-8 rounded-full flex items-center justify-center font-bold">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="bg-slate-100 rounded-2xl p-2 flex items-center justify-center max-h-[65vh] overflow-auto">
+                <img id="modalReceiptImg" src="" alt="Factura" class="max-w-full rounded-xl shadow-sm">
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Editar Conductor (Cuentas IBAN, SINPE, PIN) -->
+    <div id="modalEditDriver" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 id="modalEditDriverTitle" class="text-base font-bold text-slate-900">Editar Datos de Unidad</h3>
+                <button onclick="closeEditDriverModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="formEditDriver" onsubmit="handleSaveDriverChanges(event)" class="space-y-3">
+                <input type="hidden" id="editDriverId">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Identificador Unidad</label>
+                        <input type="text" id="editDriverUnit" required placeholder="CAMION 4" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Placa</label>
+                        <input type="text" id="editDriverPlate" required placeholder="C-182940" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre Completo del Conductor</label>
+                    <input type="text" id="editDriverName" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Entidad Bancaria</label>
+                        <select id="editDriverBank" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium">
+                            <option value="Davivienda">Davivienda</option>
+                            <option value="BAC Credomatic">BAC Credomatic</option>
+                            <option value="Banco Nacional">Banco Nacional</option>
+                            <option value="BCR">Banco de Costa Rica (BCR)</option>
+                            <option value="SINPE Móvil">SINPE Móvil</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Teléfono / SINPE</label>
+                        <input type="text" id="editDriverSinpe" placeholder="8888-8888" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Cuenta IBAN (Costa Rica)</label>
+                    <input type="text" id="editDriverIban" required placeholder="CR00000000000000000000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">PIN de Acceso (4 dígitos)</label>
+                    <input type="text" id="editDriverPin" maxlength="4" pattern="[0-9]{4}" required placeholder="1234" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold tracking-widest">
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeEditDriverModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-sm">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Confirmar Eliminación de Factura Duplicada -->
+    <div id="modalDeleteExpense" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 class="text-base font-bold text-rose-600 flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Eliminar Factura Duplicada
+                </h3>
+                <button onclick="closeDeleteExpenseModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p id="deleteExpenseInfo" class="text-xs text-slate-600">¿Está seguro de eliminar este registro duplicado? El saldo del conductor se recalculará automáticamente.</p>
+            <input type="hidden" id="deleteExpenseTargetId">
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="closeDeleteExpenseModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold">Cancelar</button>
+                <button type="button" onclick="confirmDeleteExpense()" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-sm">Sí, Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase e Inicialización -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'viaticos-pro-cr-v2';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            apiKey: "AIzaSyAWlgIgqy3vzOnvXh4rSjjMizUxWe3al4w",
+            authDomain: "viaticos-pro-cr.firebaseapp.com",
+            projectId: "viaticos-pro-cr",
+            storageBucket: "viaticos-pro-cr.firebasestorage.app",
+            messagingSenderId: "356964959641",
+            appId: "1:356964959641:web:296f48ee9f8d941c8dbf08",
+            measurementId: "G-53YMK8S580"
+        };
+
+        let app, db, auth;
+        let currentUserRole = 'driver';
+        let activeDriverId = null;
+        let activeDriverData = null;
+        let currentSelectedBase64Image = null;
+        let isSubmittingExpense = false;
+        let isSubmittingTransfer = false;
+        let listenersInitialized = false;
+
+        let driversList = [];
+        let transfersList = [];
+        let expensesList = [];
+
+        const INITIAL_DRIVERS = [
+            {
+                id: 'camion_1',
+                unit: 'CAMION 1',
+                plate: 'C-164821',
+                name: 'Jhonathan Orozco',
+                bank: 'Davivienda',
+                iban: 'CR69010401046641295018',
+                sinpe: 'No registrado',
+                pin: '1111'
+            },
+            {
+                id: 'camion_2',
+                unit: 'CAMION 2',
+                plate: 'C-172940',
+                name: 'Alexander Ramirez',
+                bank: 'Davivienda',
+                iban: 'CR75010401046641317317',
+                sinpe: 'No registrado',
+                pin: '2222'
+            },
+            {
+                id: 'camion_3',
+                unit: 'CAMION 3',
+                plate: 'C-183512',
+                name: 'Esteban Salas',
+                bank: 'BAC Credomatic',
+                iban: 'CR16010200009207476235',
+                sinpe: '83635384',
+                pin: '3333'
+            }
+        ];
+
+        window.showToast = function(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-emerald-600' : (type === 'error' ? 'bg-rose-600' : 'bg-slate-800');
+            const icon = type === 'success' ? 'fa-circle-check' : (type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info');
+            toast.className = `${bgColor} text-white px-4 py-3 rounded-2xl shadow-lg text-xs font-semibold flex items-center gap-2.5 transition-all duration-300 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-sm"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        };
+
+        window.copyTextValue = function(inputId) {
+            const input = document.getElementById(inputId);
+            if (!input || !input.value) return;
+            input.select();
+            document.execCommand('copy');
+            showToast("Copiado al portapapeles", "success");
+        };
+
+        window.copyDirectString = function(text) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast(`Copiado: ${text}`, "success");
+        };
+
+        window.toggleRoleModal = function() {
+            if (currentUserRole === 'admin') {
+                currentUserRole = 'driver';
+                document.getElementById('adminDashboardView').classList.add('hidden');
+                if (activeDriverId) {
+                    document.getElementById('driverDashboardView').classList.remove('hidden');
+                } else {
+                    document.getElementById('driverLoginView').classList.remove('hidden');
+                }
+                document.getElementById('btnSwitchText').innerText = "Acceso Admin";
+                document.getElementById('currentUserLabel').innerText = "Modo Conductor";
+                showToast("Has vuelto al modo Conductor", "info");
+            } else {
+                document.getElementById('adminMasterPass').value = '';
+                document.getElementById('modalAdminAuth').classList.remove('hidden');
+            }
+        };
+
+        window.closeAdminAuthModal = function() {
+            document.getElementById('modalAdminAuth').classList.add('hidden');
+        };
+
+        window.verifyAdminPassword = function(e) {
+            e.preventDefault();
+            const pass = document.getElementById('adminMasterPass').value;
+            if (pass === '2025' || pass === 'admin') {
+                currentUserRole = 'admin';
+                closeAdminAuthModal();
+                document.getElementById('driverLoginView').classList.add('hidden');
+                document.getElementById('driverDashboardView').classList.add('hidden');
+                document.getElementById('adminDashboardView').classList.remove('hidden');
+                document.getElementById('btnSwitchText').innerText = "Salir Admin";
+                document.getElementById('currentUserLabel').innerText = "Administrador Flota";
+                renderAdminPanelData();
+                showToast("Bienvenido al Panel de Auditoría y Control", "success");
+            } else {
+                showToast("Clave de administrador incorrecta", "error");
+            }
+        };
+
+        window.switchAdminTab = function(tabName) {
+            document.querySelectorAll('.admin-tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`adminTab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-900', 'text-white');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+            });
+            const activeBtn = document.getElementById(`tabBtn-${tabName}`);
+            activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+            activeBtn.classList.add('bg-slate-900', 'text-white');
+        };
+
+        window.handleDriverLogin = function(e) {
+            e.preventDefault();
+            const selectedId = document.getElementById('loginDriverSelect').value;
+            const enteredPin = document.getElementById('loginDriverPin').value;
+            const driver = driversList.find(d => d.id === selectedId);
+
+            if (!driver) {
+                showToast("Seleccione una unidad válida", "error");
+                return;
+            }
+            if (driver.pin !== enteredPin) {
+                showToast("PIN incorrecto. Verifique con administración.", "error");
+                return;
+            }
+
+            activeDriverId = driver.id;
+            activeDriverData = driver;
+            document.getElementById('loginDriverPin').value = '';
+            document.getElementById('driverLoginView').classList.add('hidden');
+            document.getElementById('driverDashboardView').classList.remove('hidden');
+
+            const todayISO = new Date().toISOString().split('T')[0];
+            document.getElementById('expDate').value = todayISO;
+
+            renderDriverPanelData();
+            showToast(`Bienvenido, ${driver.name} (${driver.unit})`, "success");
+        };
+
+        window.logoutDriver = function() {
+            activeDriverId = null;
+            activeDriverData = null;
+            document.getElementById('driverDashboardView').classList.add('hidden');
+            document.getElementById('driverLoginView').classList.remove('hidden');
+            showToast("Sesión cerrada correctamente", "info");
+        };
+
+        window.handleImageUpload = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 800;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > MAX_WIDTH) {
+                        height *= MAX_WIDTH / width;
+                        width = MAX_WIDTH;
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    currentSelectedBase64Image = canvas.toDataURL('image/jpeg', 0.72);
+                    document.getElementById('imagePreview').src = currentSelectedBase64Image;
+                    document.getElementById('imagePreviewContainer').classList.remove('hidden');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.clearSelectedImage = function() {
+            currentSelectedBase64Image = null;
+            document.getElementById('expPhotoInput').value = '';
+            document.getElementById('imagePreview').src = '';
+            document.getElementById('imagePreviewContainer').classList.add('hidden');
+        };
+
+        window.handleCategoryChange = function() {
+            const category = document.getElementById('expCategory').value;
+            const amountInput = document.getElementById('expAmount');
+            const hint = document.getElementById('expAmountLimitHint');
+            if (category === 'Alimentación') {
+                amountInput.max = '4500';
+                amountInput.placeholder = 'Máx: 4500';
+                if (hint) hint.classList.remove('hidden');
+            } else {
+                amountInput.removeAttribute('max');
+                amountInput.placeholder = 'Ej: 15500';
+                if (hint) hint.classList.add('hidden');
+            }
+        };
+
+        window.handleExpenseSubmit = async function(e) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (!activeDriverId || isSubmittingExpense) return;
+            if (!currentSelectedBase64Image) {
+                showToast("Debe adjuntar la fotografía de la factura obligatoriamente", "error");
+                return;
+            }
+
+            const category = document.getElementById('expCategory').value;
+            const amount = parseFloat(document.getElementById('expAmount').value);
+
+            if (category === 'Alimentación' && amount > 4500) {
+                showToast("El monto máximo permitido para facturas de Alimentación es de ₡4,500 colones", "error");
+                return;
+            }
+
+            isSubmittingExpense = true;
+            const btnSubmit = document.getElementById('btnSubmitExpense');
+            const btnText = document.getElementById('btnSubmitExpenseText');
+            if (btnSubmit) btnSubmit.disabled = true;
+            if (btnText) btnText.innerText = "Guardando factura...";
+
+            const date = document.getElementById('expDate').value;
+            const desc = document.getElementById('expDesc').value.trim();
+
+            const expenseId = `exp_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+            const newExp = {
+                id: expenseId,
+                driverId: activeDriverId,
+                driverName: activeDriverData.name,
+                unit: activeDriverData.unit,
+                category,
+                amount,
+                date,
+                description: desc,
+                imageBase64: currentSelectedBase64Image,
+                status: 'Pendiente',
+                createdAt: new Date().toISOString()
+            };
+
+            try {
+                const recentDuplicate = expensesList.find(ex =>
+                    ex.driverId === activeDriverId &&
+                    ex.amount === amount &&
+                    ex.category === category &&
+                    ex.description === desc &&
+                    (Date.now() - new Date(ex.createdAt).getTime()) < 5000
+                );
+
+                if (!recentDuplicate) {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'expenses', expenseId), newExp);
+                    if (!expensesList.some(item => item.id === expenseId)) {
+                        expensesList = [newExp, ...expensesList];
+                        renderDriverPanelData();
+                        if (currentUserRole === 'admin') renderAdminPanelData();
+                    }
+                    showToast("Factura y gasto registrado exitosamente", "success");
+                }
+
+                document.getElementById('formAddExpense').reset();
+                clearSelectedImage();
+                handleCategoryChange();
+                const todayISO = new Date().toISOString().split('T')[0];
+                document.getElementById('expDate').value = todayISO;
+            } catch (err) {
+                console.error(err);
+                showToast("Error al guardar el gasto. Verifique su conexión.", "error");
+            } finally {
+                setTimeout(() => {
+                    isSubmittingExpense = false;
+                    if (btnSubmit) btnSubmit.disabled = false;
+                    if (btnText) btnText.innerText = "Enviar Gasto y Factura";
+                }, 600);
+            }
+        };
+
+        window.handleTransferSubmit = async function(e) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (isSubmittingTransfer) return;
+
+            const driverId = document.getElementById('transferDriverId').value;
+            const bank = document.getElementById('transferBank').value;
+            const iban = document.getElementById('transferIban').value;
+            const amount = parseFloat(document.getElementById('transferAmount').value);
+            const ref = document.getElementById('transferRef').value.trim();
+
+            const driver = driversList.find(d => d.id === driverId);
+            if (!driver) return;
+
+            isSubmittingTransfer = true;
+            const btnSubmit = document.getElementById('btnSubmitTransfer');
+            const btnText = document.getElementById('btnSubmitTransferText');
+            if (btnSubmit) btnSubmit.disabled = true;
+            if (btnText) btnText.innerText = "Procesando...";
+
+            const transferId = `tr_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+            const newTransfer = {
+                id: transferId,
+                driverId,
+                driverName: driver.name,
+                unit: driver.unit,
+                bank,
+                iban,
+                amount,
+                reference: ref,
+                date: new Date().toISOString()
+            };
+
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transfers', transferId), newTransfer);
+                if (!transfersList.some(t => t.id === transferId)) {
+                    transfersList = [newTransfer, ...transfersList];
+                    renderAdminPanelData();
+                    if (activeDriverId) renderDriverPanelData();
+                }
+                showToast("Transferencia registrada y balance actualizado", "success");
+                e.target.reset();
+            } catch (err) {
+                console.error(err);
+                showToast("Error al registrar transferencia", "error");
+            } finally {
+                setTimeout(() => {
+                    isSubmittingTransfer = false;
+                    if (btnSubmit) btnSubmit.disabled = false;
+                    if (btnText) btnText.innerText = "Registrar Transferencia";
+                }, 600);
+            }
+        };
+
+        window.autoFillBankDetails = function() {
+            const driverId = document.getElementById('transferDriverId').value;
+            const driver = driversList.find(d => d.id === driverId);
+            if (driver) {
+                document.getElementById('transferBank').value = driver.bank;
+                const dest = driver.sinpe && driver.sinpe !== 'No registrado'
+                    ? `${driver.iban} | SINPE: ${driver.sinpe}`
+                    : driver.iban;
+                document.getElementById('transferIban').value = dest;
+            } else {
+                document.getElementById('transferBank').value = '';
+                document.getElementById('transferIban').value = '';
+            }
+        };
+
+        window.verifyExpenseStatus = async function(expenseId, newStatus) {
+            if (!expenseId) return;
+            const idx = expensesList.findIndex(e => e.id === expenseId);
+            const previousStatus = idx !== -1 ? expensesList[idx].status : null;
+            if (idx !== -1) {
+                expensesList[idx] = { ...expensesList[idx], status: newStatus };
+                renderAdminPanelData();
+                if (activeDriverId) renderDriverPanelData();
+            }
+
+            try {
+                await setDoc(
+                    doc(db, 'artifacts', appId, 'public', 'data', 'expenses', expenseId),
+                    { status: newStatus },
+                    { merge: true }
+                );
+                showToast(`Factura marcada como ${newStatus}`, "success");
+            } catch (err) {
+                console.error(err);
+                if (idx !== -1 && previousStatus) {
+                    expensesList[idx] = { ...expensesList[idx], status: previousStatus };
+                    renderAdminPanelData();
+                    if (activeDriverId) renderDriverPanelData();
+                }
+                showToast("Error al actualizar estado en la nube", "error");
+            }
+        };
+
+        window.openDeleteExpenseModal = function(expenseId) {
+            const exp = expensesList.find(e => e.id === expenseId);
+            if (!exp) return;
+            document.getElementById('deleteExpenseTargetId').value = expenseId;
+            document.getElementById('deleteExpenseInfo').innerHTML = `¿Desea eliminar permanentemente la factura de <b>${exp.unit}</b> por <b>₡${Number(exp.amount).toLocaleString()}</b> (${exp.category} - ${exp.date})?`;
+            document.getElementById('modalDeleteExpense').classList.remove('hidden');
+        };
+
+        window.closeDeleteExpenseModal = function() {
+            document.getElementById('modalDeleteExpense').classList.add('hidden');
+        };
+
+        window.confirmDeleteExpense = async function() {
+            const expenseId = document.getElementById('deleteExpenseTargetId').value;
+            if (!expenseId) return;
+
+            const backupList = [...expensesList];
+            expensesList = expensesList.filter(e => e.id !== expenseId);
+            closeDeleteExpenseModal();
+            renderAdminPanelData();
+            if (activeDriverId) renderDriverPanelData();
+
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'expenses', expenseId));
+                showToast("Factura eliminada y saldo del conductor actualizado", "success");
+            } catch (err) {
+                console.error(err);
+                expensesList = backupList;
+                renderAdminPanelData();
+                if (activeDriverId) renderDriverPanelData();
+                showToast("Error al eliminar la factura en la base de datos", "error");
+            }
+        };
+
+        window.openReceiptModal = function(expenseId) {
+            const exp = expensesList.find(e => e.id === expenseId);
+            if (!exp) return;
+            document.getElementById('modalReceiptTitle').innerText = `${exp.unit} - ${exp.category} (₡${exp.amount.toLocaleString()})`;
+            document.getElementById('modalReceiptSubtitle').innerText = `${exp.driverName} | ${exp.date} | ${exp.description}`;
+            document.getElementById('modalReceiptImg').src = exp.imageBase64;
+            document.getElementById('modalReceiptView').classList.remove('hidden');
+        };
+
+        window.closeReceiptModal = function() {
+            document.getElementById('modalReceiptView').classList.add('hidden');
+        };
+
+        window.openNewDriverModal = function() {
+            document.getElementById('modalEditDriverTitle').innerText = "Registrar Nueva Unidad / Conductor";
+            document.getElementById('editDriverId').value = "";
+            document.getElementById('formEditDriver').reset();
+            document.getElementById('modalEditDriver').classList.remove('hidden');
+        };
+
+        window.openEditDriverModal = function(driverId) {
+            const driver = driversList.find(d => d.id === driverId);
+            if (!driver) return;
+            document.getElementById('modalEditDriverTitle').innerText = `Editar ${driver.unit} - ${driver.name}`;
+            document.getElementById('editDriverId').value = driver.id;
+            document.getElementById('editDriverUnit').value = driver.unit;
+            document.getElementById('editDriverPlate').value = driver.plate;
+            document.getElementById('editDriverName').value = driver.name;
+            document.getElementById('editDriverBank').value = driver.bank;
+            document.getElementById('editDriverIban').value = driver.iban;
+            document.getElementById('editDriverSinpe').value = driver.sinpe || '';
+            document.getElementById('editDriverPin').value = driver.pin;
+            document.getElementById('modalEditDriver').classList.remove('hidden');
+        };
+
+        window.closeEditDriverModal = function() {
+            document.getElementById('modalEditDriver').classList.add('hidden');
+        };
+
+        window.handleSaveDriverChanges = async function(e) {
+            e.preventDefault();
+            const existingId = document.getElementById('editDriverId').value;
+            const driverId = existingId || ('camion_' + Date.now());
+
+            const payload = {
+                id: driverId,
+                unit: document.getElementById('editDriverUnit').value.trim(),
+                plate: document.getElementById('editDriverPlate').value.trim(),
+                name: document.getElementById('editDriverName').value.trim(),
+                bank: document.getElementById('editDriverBank').value,
+                iban: document.getElementById('editDriverIban').value.trim(),
+                sinpe: document.getElementById('editDriverSinpe').value.trim() || 'No registrado',
+                pin: document.getElementById('editDriverPin').value.trim()
+            };
+
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'drivers', driverId), payload, { merge: true });
+                closeEditDriverModal();
+                showToast("Datos de unidad y cuenta guardados correctamente", "success");
+            } catch (err) {
+                console.error(err);
+                showToast("Error al guardar datos del conductor", "error");
+            }
+        };
+
+        window.exportAuditCSV = function() {
+            const filterDriver = document.getElementById('filterAuditDriver')?.value || 'ALL';
+            const targetDrivers = filterDriver === 'ALL'
+                ? driversList
+                : driversList.filter(d => d.id === filterDriver);
+
+            if (targetDrivers.length === 0) {
+                showToast("No hay unidades disponibles para exportar", "info");
+                return;
+            }
+
+            // BOM UTF-8 para que Excel abra tildes y el símbolo de colones (₡) correctamente
+            let csv = "\uFEFF";
+            csv += "REPORTE GENERAL DE VIATICOS, TRANSFERENCIAS Y LIQUIDACION DE GASTOS\n";
+            csv += `Fecha de Emision:,${new Date().toLocaleDateString('es-CR')}\n\n`;
+
+            targetDrivers.forEach(driver => {
+                const drvTransfers = transfersList
+                    .filter(t => t.driverId === driver.id)
+                    .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+                const drvExpenses = expensesList
+                    .filter(e => e.driverId === driver.id)
+                    .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+                const totalDeposited = drvTransfers.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+                const validExpenses = drvExpenses.filter(e => e.status !== 'Rechazado');
+                const totalSpent = validExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+                const remainingBalance = totalDeposited - totalSpent;
+
+                csv += `====================================================================\n`;
+                csv += `UNIDAD / CONDUCTOR:,${driver.unit} - ${driver.name} (${driver.plate})\n`;
+                csv += `CUENTA BANCARIA:,${driver.bank} | IBAN: ${driver.iban} | SINPE: ${driver.sinpe || 'N/A'}\n\n`;
+
+                // 1. Historial de Transferencias / Viáticos Depositados
+                csv += `HISTORIAL DE TRANSFERENCIAS RECIBIDAS\n`;
+                csv += `Fecha,Conductor,Metodo / Banco,Referencia / Comprobante,Monto Depositado (CRC)\n`;
+                if (drvTransfers.length === 0) {
+                    csv += `Sin transferencias registradas,,,,0\n`;
+                } else {
+                    drvTransfers.forEach(tr => {
+                        const trDate = (tr.date || '').split('T')[0];
+                        const cleanRef = (tr.reference || 'Deposito Viaticos').replace(/,/g, ' ');
+                        csv += `${trDate},${driver.name},${tr.bank},${cleanRef},${Number(tr.amount) || 0}\n`;
+                    });
+                }
+                csv += `TOTAL VIATICOS TRANSFERIDOS,,,,${totalDeposited}\n\n`;
+
+                // 2. Detalle de Facturas y Gastos Reportados
+                csv += `DETALLE DE GASTOS Y FACTURAS\n`;
+                csv += `Fecha,Conductor,Tipo de Gasto,Detalle / Comercio,Estado,Monto (CRC)\n`;
+                if (drvExpenses.length === 0) {
+                    csv += `Sin gastos registrados,,,,,0\n`;
+                } else {
+                    drvExpenses.forEach(exp => {
+                        const cleanDesc = (exp.description || '').replace(/,/g, ' ');
+                        csv += `${exp.date},${driver.name},${exp.category},${cleanDesc},${exp.status},${Number(exp.amount) || 0}\n`;
+                    });
+                }
+
+                // 3. Resumen Final de Totales y Saldo Restante
+                csv += `\nRESUMEN DE LIQUIDACION - ${driver.unit} (${driver.name})\n`;
+                csv += `Total Viaticos Depositados (CRC):,,,,,${totalDeposited}\n`;
+                csv += `Total Gastos Validos (Aprobados + Pendientes) (CRC):,,,,,${totalSpent}\n`;
+                csv += `SALDO RESTANTE DEL CONDUCTOR (CRC):,,,,,${remainingBalance}\n\n`;
+            });
+
+            // Resumen Global Consolidado si se exportan todas las unidades
+            if (filterDriver === 'ALL') {
+                const globalTransferred = transfersList.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+                const globalSpent = expensesList.filter(e => e.status !== 'Rechazado').reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+                const globalBalance = globalTransferred - globalSpent;
+
+                csv += `====================================================================\n`;
+                csv += `CONSOLIDADO GLOBAL DE TODA LA FLOTA\n`;
+                csv += `Total Transferido Flota (CRC):,,,,,${globalTransferred}\n`;
+                csv += `Total Gastado Flota (CRC):,,,,,${globalSpent}\n`;
+                csv += `Saldo Total Disponible en Flota (CRC):,,,,,${globalBalance}\n`;
+            }
+
+            const fileSuffix = filterDriver === 'ALL'
+                ? 'Flota_Completa'
+                : (targetDrivers[0]?.unit || 'Unidad').replace(/\s+/g, '_');
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Liquidacion_Viaticos_${fileSuffix}_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("Reporte de Excel con historial, totales y saldos descargado", "success");
+        };
+
+        function populateDriverSelectors() {
+            const loginSel = document.getElementById('loginDriverSelect');
+            const transferSel = document.getElementById('transferDriverId');
+            const filterSel = document.getElementById('filterAuditDriver');
+
+            const currentLoginVal = loginSel ? loginSel.value : '';
+            const currentTransferVal = transferSel ? transferSel.value : '';
+            const currentFilterVal = filterSel ? filterSel.value : 'ALL';
+
+            if (loginSel) loginSel.innerHTML = '<option value="">-- Seleccione su unidad --</option>';
+            if (transferSel) transferSel.innerHTML = '<option value="">-- Seleccione unidad destino --</option>';
+            if (filterSel) filterSel.innerHTML = '<option value="ALL">Todas las Unidades</option>';
+
+            driversList.forEach(d => {
+                const label = `${d.unit} (${d.plate}) - ${d.name}`;
+                if (loginSel) loginSel.innerHTML += `<option value="${d.id}">${label}</option>`;
+                if (transferSel) transferSel.innerHTML += `<option value="${d.id}">${label}</option>`;
+                if (filterSel) filterSel.innerHTML += `<option value="${d.id}">${d.unit} - ${d.name}</option>`;
+            });
+
+            if (loginSel && currentLoginVal) loginSel.value = currentLoginVal;
+            if (transferSel && currentTransferVal) transferSel.value = currentTransferVal;
+            if (filterSel) {
+                filterSel.value = currentFilterVal || 'ALL';
+                if (!filterSel.value) filterSel.value = 'ALL';
+            }
+        }
+
+        window.renderDriverPanelData = function() {
+            if (!activeDriverId) return;
+            const driver = driversList.find(d => d.id === activeDriverId) || activeDriverData;
+            if (!driver) return;
+
+            document.getElementById('driverUnitBadge').innerText = driver.unit.replace('CAMION ', 'C');
+            document.getElementById('driverNameTitle').innerText = driver.name;
+            document.getElementById('driverPlateBadge').innerText = driver.plate;
+            document.getElementById('driverBankInfo').innerText = `${driver.bank} | IBAN: ${driver.iban}`;
+
+            const myTransfers = transfersList.filter(t => t.driverId === activeDriverId);
+            const myExpenses = expensesList.filter(e => e.driverId === activeDriverId);
+
+            const totalReceived = myTransfers.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+            const totalSpent = myExpenses.filter(e => e.status !== 'Rechazado').reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+            const balance = totalReceived - totalSpent;
+
+            document.getElementById('driverTotalReceived').innerText = `₡${totalReceived.toLocaleString()}`;
+            document.getElementById('driverTotalSpent').innerText = `₡${totalSpent.toLocaleString()}`;
+            document.getElementById('driverAvailableBalance').innerText = `₡${balance.toLocaleString()}`;
+
+            const trListEl = document.getElementById('driverTransfersList');
+            if (myTransfers.length === 0) {
+                trListEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Sin transferencias registradas aún.</p>';
+            } else {
+                trListEl.innerHTML = myTransfers.map(t => `
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-bold text-slate-800">${t.reference || 'Depósito de Viáticos'}</p>
+                            <p class="text-[11px] text-slate-500">${(t.date || '').split('T')[0]} • ${t.bank}</p>
+                        </div>
+                        <span class="text-sm font-extrabold text-emerald-700">+₡${Number(t.amount).toLocaleString()}</span>
+                    </div>
+                `).join('');
+            }
+
+            const expBody = document.getElementById('driverExpensesTableBody');
+            if (myExpenses.length === 0) {
+                expBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">No hay gastos registrados.</td></tr>';
+            } else {
+                expBody.innerHTML = myExpenses.map(exp => {
+                    const badge = exp.status === 'Verificado'
+                        ? '<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full text-[10px] font-bold">Verificado</span>'
+                        : (exp.status === 'Rechazado'
+                            ? '<span class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full text-[10px] font-bold">Rechazado</span>'
+                            : '<span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full text-[10px] font-bold">Pendiente</span>');
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-3 px-3 text-slate-500">${exp.date}</td>
+                            <td class="py-3 px-3 font-semibold text-slate-800">${exp.category}</td>
+                            <td class="py-3 px-3 text-slate-600">${exp.description}</td>
+                            <td class="py-3 px-3 text-right font-bold text-slate-900">₡${Number(exp.amount).toLocaleString()}</td>
+                            <td class="py-3 px-3 text-center">${badge}</td>
+                            <td class="py-3 px-3 text-center">
+                                <button onclick="openReceiptModal('${exp.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg text-[11px] font-semibold">
+                                    <i class="fa-solid fa-image"></i> Ver
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        };
+
+        window.renderAdminPanelData = function() {
+            const totalTransferred = transfersList.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+            const validExpenses = expensesList.filter(e => e.status !== 'Rechazado');
+            const totalSpent = validExpenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+            const totalBalance = totalTransferred - totalSpent;
+            const pendingCount = expensesList.filter(e => (e.status || 'Pendiente') === 'Pendiente').length;
+
+            const elTotTr = document.getElementById('adminTotalTransferred');
+            const elTotEx = document.getElementById('adminTotalExpenses');
+            const elTotBa = document.getElementById('adminTotalBalance');
+            const elPenCo = document.getElementById('adminPendingCount');
+            if (elTotTr) elTotTr.innerText = `₡${totalTransferred.toLocaleString()}`;
+            if (elTotEx) elTotEx.innerText = `₡${totalSpent.toLocaleString()}`;
+            if (elTotBa) elTotBa.innerText = `₡${totalBalance.toLocaleString()}`;
+            if (elPenCo) elPenCo.innerText = pendingCount;
+
+            const filterDriverEl = document.getElementById('filterAuditDriver');
+            const filterStatusEl = document.getElementById('filterAuditStatus');
+            const filterDriver = (filterDriverEl && filterDriverEl.value) ? filterDriverEl.value.trim() : 'ALL';
+            const filterStatus = (filterStatusEl && filterStatusEl.value) ? filterStatusEl.value.trim() : 'ALL';
+
+            let unitFilteredExpenses = [...expensesList];
+            if (filterDriver !== 'ALL') {
+                unitFilteredExpenses = unitFilteredExpenses.filter(e => String(e.driverId || '').trim() === filterDriver);
+            }
+
+            // Separar pendientes/rechazadas de las facturas ya aceptadas (Verificado)
+            const pendingOrRejectedList = unitFilteredExpenses.filter(e => {
+                const st = String(e.status || 'Pendiente').trim();
+                if (filterStatus === 'Verificado') return false;
+                if (filterStatus === 'Pendiente') return st === 'Pendiente';
+                if (filterStatus === 'Rechazado') return st === 'Rechazado';
+                return st !== 'Verificado';
+            });
+
+            const acceptedList = unitFilteredExpenses.filter(e => {
+                const st = String(e.status || 'Pendiente').trim();
+                if (filterStatus === 'Pendiente' || filterStatus === 'Rechazado') return false;
+                return st === 'Verificado';
+            });
+
+            const pendingSection = document.getElementById('pendingAuditSection');
+            const acceptedSection = document.getElementById('acceptedHistorySection');
+            const pendingBadge = document.getElementById('pendingSectionCountBadge');
+            const acceptedBadge = document.getElementById('acceptedSectionCountBadge');
+
+            if (pendingBadge) pendingBadge.innerText = pendingOrRejectedList.length;
+            if (acceptedBadge) acceptedBadge.innerText = acceptedList.length;
+
+            if (pendingSection) {
+                pendingSection.classList.toggle('hidden', filterStatus === 'Verificado');
+            }
+            if (acceptedSection) {
+                acceptedSection.classList.toggle('hidden', filterStatus === 'Pendiente' || filterStatus === 'Rechazado');
+            }
+
+            const grid = document.getElementById('adminExpensesGrid');
+            if (pendingOrRejectedList.length === 0) {
+                grid.innerHTML = '<p class="col-span-full text-center text-xs text-slate-400 py-8">No hay facturas pendientes por revisar con el filtro actual.</p>';
+            } else {
+                grid.innerHTML = pendingOrRejectedList.map(exp => {
+                    const statusBadge = exp.status === 'Rechazado'
+                        ? '<span class="bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-full text-[10px] font-bold">❌ Rechazado</span>'
+                        : '<span class="bg-amber-100 text-amber-700 px-2.5 py-0.5 rounded-full text-[10px] font-bold">⏳ Pendiente</span>';
+
+                    return `
+                    <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50 flex flex-col justify-between gap-3 shadow-sm">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <span class="bg-slate-900 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg">${exp.unit}</span>
+                                ${statusBadge}
+                            </div>
+                            <div class="flex justify-between items-baseline">
+                                <h4 class="text-sm font-bold text-slate-900">${exp.category}</h4>
+                                <span class="text-base font-extrabold text-emerald-700">₡${Number(exp.amount).toLocaleString()}</span>
+                            </div>
+                            <p class="text-xs text-slate-600 mt-1">${exp.description}</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">${exp.driverName} • ${exp.date}</p>
+                        </div>
+
+                        <div onclick="openReceiptModal('${exp.id}')" class="cursor-pointer relative group rounded-xl overflow-hidden border border-slate-200 h-36 bg-slate-200 flex items-center justify-center">
+                            <img src="${exp.imageBase64}" alt="Comprobante" class="w-full h-full object-cover group-hover:scale-105 transition">
+                            <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-bold gap-1">
+                                <i class="fa-solid fa-magnifying-glass-plus"></i> Ampliar Factura
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 pt-2 border-t border-slate-200">
+                            <button onclick="verifyExpenseStatus('${exp.id}', 'Verificado')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-xl text-xs font-semibold shadow-sm">
+                                <i class="fa-solid fa-check"></i> Aprobar
+                            </button>
+                            <button onclick="verifyExpenseStatus('${exp.id}', 'Rechazado')" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-1.5 px-3 rounded-xl text-xs font-semibold shadow-sm">
+                                <i class="fa-solid fa-xmark"></i> Rechazar
+                            </button>
+                            <button onclick="openReceiptModal('${exp.id}')" title="Ver Factura" class="bg-slate-200 hover:bg-slate-300 text-slate-700 py-1.5 px-3 rounded-xl text-xs font-semibold">
+                                <i class="fa-solid fa-expand"></i>
+                            </button>
+                            <button onclick="openDeleteExpenseModal('${exp.id}')" title="Eliminar Registro" class="bg-rose-100 hover:bg-rose-200 text-rose-700 py-1.5 px-3 rounded-xl text-xs font-semibold">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                }).join('');
+            }
+
+            // Renderizar Historial de Facturas Aceptadas (sin botón de rechazar, solo ver o eliminar)
+            const acceptedGrid = document.getElementById('adminAcceptedExpensesGrid');
+            if (acceptedGrid) {
+                if (acceptedList.length === 0) {
+                    acceptedGrid.innerHTML = '<p class="col-span-full text-center text-xs text-slate-400 py-6">Aún no hay facturas aceptadas en el historial.</p>';
+                } else {
+                    acceptedGrid.innerHTML = acceptedList.map(exp => `
+                        <div class="border border-emerald-200 rounded-2xl p-4 bg-emerald-50/40 flex flex-col justify-between gap-3 shadow-sm">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <span class="bg-slate-900 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg">${exp.unit}</span>
+                                    <span class="bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full text-[10px] font-bold">✅ Aceptada</span>
+                                </div>
+                                <div class="flex justify-between items-baseline">
+                                    <h4 class="text-sm font-bold text-slate-900">${exp.category}</h4>
+                                    <span class="text-base font-extrabold text-emerald-700">₡${Number(exp.amount).toLocaleString()}</span>
+                                </div>
+                                <p class="text-xs text-slate-600 mt-1">${exp.description}</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5 font-medium">${exp.driverName} • ${exp.date}</p>
+                            </div>
+
+                            <div onclick="openReceiptModal('${exp.id}')" class="cursor-pointer relative group rounded-xl overflow-hidden border border-emerald-200 h-36 bg-slate-200 flex items-center justify-center">
+                                <img src="${exp.imageBase64}" alt="Comprobante Aceptado" class="w-full h-full object-cover group-hover:scale-105 transition">
+                                <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-bold gap-1">
+                                    <i class="fa-solid fa-magnifying-glass-plus"></i> Ver Factura e Info
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 pt-2 border-t border-emerald-200/70">
+                                <button onclick="openReceiptModal('${exp.id}')" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white py-1.5 px-3 rounded-xl text-xs font-semibold shadow-sm flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-eye"></i> Ver Factura
+                                </button>
+                                <button onclick="openDeleteExpenseModal('${exp.id}')" title="Eliminar del Historial" class="bg-rose-100 hover:bg-rose-200 text-rose-700 py-1.5 px-3 rounded-xl text-xs font-semibold flex items-center gap-1">
+                                    <i class="fa-solid fa-trash-can"></i> Eliminar
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            const trBody = document.getElementById('adminTransfersTableBody');
+            if (transfersList.length === 0) {
+                trBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Sin transferencias registradas.</td></tr>';
+            } else {
+                trBody.innerHTML = transfersList.map(t => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-3 text-slate-500">${(t.date || '').split('T')[0]}</td>
+                        <td class="py-3 px-3 font-bold text-slate-800">${t.unit} <span class="font-normal text-slate-500">(${t.driverName})</span></td>
+                        <td class="py-3 px-3 font-mono text-[11px] text-slate-600">${t.bank} - ${t.iban}</td>
+                        <td class="py-3 px-3 text-slate-600">${t.reference}</td>
+                        <td class="py-3 px-3 text-right font-extrabold text-emerald-700">₡${Number(t.amount).toLocaleString()}</td>
+                    </tr>
+                `).join('');
+            }
+
+            const driversContainer = document.getElementById('adminDriversCards');
+            driversContainer.innerHTML = driversList.map(d => {
+                const dTransfers = transfersList.filter(t => t.driverId === d.id).reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+                const dExpenses = expensesList.filter(e => e.driverId === d.id && e.status !== 'Rechazado').reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+                const dBalance = dTransfers - dExpenses;
+
+                return `
+                    <div class="border border-slate-200 rounded-2xl p-5 bg-slate-50 flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <span class="bg-slate-900 text-emerald-400 text-[10px] font-bold px-2.5 py-1 rounded-lg">${d.unit}</span>
+                                    <span class="ml-1 bg-slate-200 text-slate-700 text-[10px] font-bold px-2 py-1 rounded-lg">${d.plate}</span>
+                                    <h4 class="text-base font-bold text-slate-900 mt-2">${d.name}</h4>
+                                </div>
+                                <button onclick="openEditDriverModal('${d.id}')" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 p-2 rounded-xl text-xs font-semibold shadow-sm" title="Editar Datos / PIN">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                            </div>
+
+                            <div class="mt-3 space-y-1.5 text-xs bg-white p-3 rounded-xl border border-slate-200">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-slate-500">Banco:</span>
+                                    <span class="font-bold text-slate-800">${d.bank}</span>
+                                </div>
+                                <div class="flex justify-between items-center gap-2">
+                                    <span class="text-slate-500">IBAN:</span>
+                                    <button onclick="copyDirectString('${d.iban}')" class="font-mono text-[11px] font-semibold text-emerald-700 hover:underline flex items-center gap-1">
+                                        ${d.iban} <i class="fa-regular fa-copy"></i>
+                                    </button>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-slate-500">SINPE Móvil:</span>
+                                    <span class="font-mono font-semibold text-slate-800">${d.sinpe || 'N/A'}</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-slate-500">PIN Acceso:</span>
+                                    <span class="font-mono font-bold bg-slate-100 px-2 py-0.5 rounded text-slate-800">${d.pin}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-200 flex justify-between items-center">
+                            <span class="text-xs font-semibold text-slate-500">Saldo Disponible:</span>
+                            <span class="text-base font-extrabold ${dBalance < 0 ? 'text-rose-600' : 'text-emerald-700'}">₡${dBalance.toLocaleString()}</span>
+                        </div>
+                    </div>
+        </div>
+        `;
+    }).join('');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    const fDriver = document.getElementById('filterAuditDriver');
+    const fStatus = document.getElementById('filterAuditStatus');
+    if (fDriver) fDriver.addEventListener('change', () => window.renderAdminPanelData());
+    if (fStatus) fStatus.addEventListener('change', () => window.renderAdminPanelData());
+});
+
+async function initApp() {
+            driversList = [...INITIAL_DRIVERS];
+            populateDriverSelectors();
+
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                for (const drv of INITIAL_DRIVERS) {
+                    const drvRef = doc(db, 'artifacts', appId, 'public', 'data', 'drivers', drv.id);
+                    const snap = await getDoc(drvRef);
+                    if (!snap.exists()) {
+                        await setDoc(drvRef, drv);
+                    }
+                }
+
+                setupRealtimeListeners();
+            } catch (err) {
+                console.error("Error inicializando Firebase:", err);
+                showToast("Error de conexión con la nube. Verifique su red.", "error");
+            }
+        }
+
+        function setupRealtimeListeners() {
+            if (listenersInitialized) return;
+            listenersInitialized = true;
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'drivers'), (snap) => {
+                const dbDrivers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                const mergedMap = new Map();
+                INITIAL_DRIVERS.forEach(d => mergedMap.set(d.id, d));
+                dbDrivers.forEach(d => mergedMap.set(d.id, d));
+                driversList = Array.from(mergedMap.values()).sort((a, b) => (a.unit || '').localeCompare(b.unit || ''));
+
+                populateDriverSelectors();
+                if (currentUserRole === 'admin') renderAdminPanelData();
+                if (activeDriverId) renderDriverPanelData();
+            }, (err) => console.error(err));
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'transfers'), (snap) => {
+                const uniqueMap = new Map();
+                snap.docs.forEach(d => uniqueMap.set(d.id, { id: d.id, ...d.data() }));
+                transfersList = Array.from(uniqueMap.values()).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                renderAdminPanelData();
+                if (activeDriverId) renderDriverPanelData();
+            }, (err) => console.error(err));
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'expenses'), (snap) => {
+                const uniqueMap = new Map();
+                snap.docs.forEach(d => uniqueMap.set(d.id, { id: d.id, ...d.data() }));
+                expensesList = Array.from(uniqueMap.values()).sort((a, b) => (b.createdAt || b.date || '').localeCompare(a.createdAt || a.date || ''));
+                renderAdminPanelData();
+                if (activeDriverId) renderDriverPanelData();
+            }, (err) => console.error(err));
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
